@@ -24,11 +24,22 @@ enum Glyph {
         return path
     }
 
-    /// Template image for the menu bar; macOS tints it for light/dark mode.
-    static func menuBarImage(lit: Bool) -> NSImage {
+    /// Amber for the lit icon, picked per menu bar appearance so it keeps contrast:
+    /// brighter on a dark bar, deeper on a light one.
+    static func amber() -> NSColor {
+        let dark = NSAppearance.currentDrawing().bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return dark
+            ? NSColor(srgbRed: 0.98, green: 0.75, blue: 0.14, alpha: 1)  // #FBBF24
+            : NSColor(srgbRed: 0.85, green: 0.47, blue: 0.02, alpha: 1)  // #D97706
+    }
+
+    /// Menu bar image. By default a template, so macOS tints it white or black to match
+    /// the bar. With `amber`, the lit window is drawn in amber instead.
+    static func menuBarImage(lit: Bool, amber useAmber: Bool = false) -> NSImage {
+        let tinted = lit && useAmber
         let size = NSSize(width: gridSize, height: gridSize)
         let image = NSImage(size: size, flipped: false) { _ in
-            NSColor.black.set()
+            (tinted ? amber() : NSColor.black).set()
             if lit {
                 // Solid window with the mullions cut out: four glowing panes.
                 frame().fill()
@@ -47,7 +58,7 @@ enum Glyph {
             }
             return true
         }
-        image.isTemplate = true
+        image.isTemplate = !tinted
         image.accessibilityDescription = lit ? "LightsOn: on" : "LightsOn: off"
         return image
     }

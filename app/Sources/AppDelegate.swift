@@ -3,6 +3,7 @@ import ServiceManagement
 
 private enum Keys {
     static let startWhenOpened = "startWhenOpened"
+    static let amberIcon = "amberIcon"
     static let idleLimit = "idleLimit"
     static let interval = "interval"
     static let askedForAccessibility = "askedForAccessibility"
@@ -18,10 +19,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let accessibilityItem = NSMenuItem()
     private let launchAtLoginItem = NSMenuItem()
     private let startWhenOpenedItem = NSMenuItem()
+    private let amberIconItem = NSMenuItem()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: [
             Keys.startWhenOpened: true,
+            Keys.amberIcon: false,
             Keys.idleLimit: 180.0,
             Keys.interval: 60.0,
         ])
@@ -62,6 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(launchAtLoginItem)
         configure(startWhenOpenedItem, title: "Start When Opened", action: #selector(toggleStartWhenOpened))
         menu.addItem(startWhenOpenedItem)
+        configure(amberIconItem, title: "Amber Icon When On", action: #selector(toggleAmberIcon))
+        menu.addItem(amberIconItem)
 
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit LightsOn", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -82,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func refresh() {
         let active = keeper.isActive
-        statusItem.button?.image = Glyph.menuBarImage(lit: active)
+        statusItem.button?.image = Glyph.menuBarImage(lit: active, amber: defaults.bool(forKey: Keys.amberIcon))
         statusItem.button?.toolTip = active ? "LightsOn: keeping your Mac awake" : "LightsOn: paused"
 
         headerItem.title = active ? "Keeping your Mac awake" : "Paused — your Mac can sleep"
@@ -96,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         startWhenOpenedItem.state = defaults.bool(forKey: Keys.startWhenOpened) ? .on : .off
+        amberIconItem.state = defaults.bool(forKey: Keys.amberIcon) ? .on : .off
     }
 
     // MARK: - Actions
@@ -142,6 +148,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleStartWhenOpened() {
         defaults.set(!defaults.bool(forKey: Keys.startWhenOpened), forKey: Keys.startWhenOpened)
+        refresh()
+    }
+
+    @objc private func toggleAmberIcon() {
+        defaults.set(!defaults.bool(forKey: Keys.amberIcon), forKey: Keys.amberIcon)
         refresh()
     }
 }

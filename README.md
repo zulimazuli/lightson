@@ -25,6 +25,7 @@ The window in the menu bar shows the state: **lit** while it keeps your Mac awak
 - **Start / Stop** (⌘S)
 - **Launch at Login** — open LightsOn when you log in
 - **Start When Opened** — begin keeping awake as soon as the app opens (on by default)
+- **Amber Icon When On** — show the lit window in amber instead of white (off by default)
 - **Quit LightsOn** (⌘Q)
 
 On first start macOS asks for **Accessibility** permission, which the idle nudge needs. Until it's granted, the menu shows **Allow Idle Nudge…** and the app only keeps the Mac awake.
