@@ -2,6 +2,9 @@
 
 # LightsOn
 
+[![CI](https://github.com/zulimazuli/lightson/actions/workflows/ci.yml/badge.svg)](https://github.com/zulimazuli/lightson/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Keep your Mac awake — and looking busy.**
 
 `LightsOn` is a tiny, dependency-free macOS menu bar app (plus a shell script). It keeps the system awake for long-running jobs (builds, downloads, AI agents) and stops chat apps from flipping you to *Away* while you step away.
@@ -39,7 +42,7 @@ Other targets: `make run` (open from `build/`), `make uninstall`, `make clean`. 
 ## Script
 
 ```bash
-git clone git@github.com:zulimazuli/lightson.git
+git clone https://github.com/zulimazuli/lightson.git
 cd lightson
 ./lightson.sh
 ```
@@ -86,3 +89,15 @@ ln -s "$PWD/lightson.sh" ~/.local/bin/lightson
 - A **locked screen** still shows you as Away.
 - A **closed lid on battery** still sleeps.
 - The nudge counts as real activity, so idle-based auto-lock won't trigger. Respect your organisation's screen-lock policy.
+
+## Requirements
+
+macOS 13 or later. The menu bar app builds for Apple silicon and needs the Xcode Command Line Tools (`xcode-select --install`).
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © zulimazuli
