@@ -52,12 +52,10 @@ LightsOn is built for **Apple silicon only** (M1 and later). Intel Macs are not 
 You need macOS 13 or later and the Xcode Command Line Tools (`xcode-select --install`). There's no Xcode project; the Makefile calls `swiftc` directly.
 
 ```bash
-git clone https://github.com/zulimazuli/lightson.git
-cd lightson
-make install
+git clone https://github.com/zulimazuli/lightson.git && cd lightson && make install
 ```
 
-This builds `build/LightsOn.app`, copies it to `~/Applications` and opens it.
+This builds `LightsOn.app` from source, copies it to `~/Applications` and opens it. Because the app is built on your own Mac, macOS doesn't quarantine it and Gatekeeper doesn't block it, so no Developer ID signing is needed.
 
 The app is ad-hoc signed, so macOS treats every rebuild as a new app. After reinstalling, turn LightsOn on again under **System Settings → Privacy & Security → Accessibility**, removing the old entry if it's still there.
 
