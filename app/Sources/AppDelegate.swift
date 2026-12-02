@@ -17,10 +17,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private let headerItem = NSMenuItem()
     private let toggleItem = NSMenuItem()
+    private let offAfterItem = NSMenuItem()
     private let accessibilityItem = NSMenuItem()
     private let launchAtLoginItem = NSMenuItem()
     private let startWhenOpenedItem = NSMenuItem()
     private let amberIconItem = NSMenuItem()
+
+    /// Choices for "Turn Off After", in seconds. Zero means no timer.
+    private static let offAfterChoices: [(title: String, seconds: TimeInterval)] = [
+        ("Never", 0),
+        ("5 Minutes", 5 * 60),
+        ("10 Minutes", 10 * 60),
+        ("15 Minutes", 15 * 60),
+        ("30 Minutes", 30 * 60),
+        ("1 Hour", 60 * 60),
+        ("2 Hours", 2 * 60 * 60),
+        ("3 Hours", 3 * 60 * 60),
+        ("5 Hours", 5 * 60 * 60),
+    ]
+    private var offAfterChoiceItems: [NSMenuItem] = []
+
+    /// When the lights turn off on their own, if a timer is set.
+    private var offAt: Date?
+    private var offAfter: TimeInterval = 0
+    private var offTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: [
@@ -40,6 +60,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             button.action = #selector(statusItemClicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
+
+        // Timers don't count time asleep (lid closed), so recheck the deadline on wake.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(checkOffTimer),
+            name: NSWorkspace.didWakeNotification, object: nil)
 
         if defaults.bool(forKey: Keys.startWhenOpened) { start() }
         refresh()
@@ -62,6 +87,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         configure(toggleItem, action: #selector(toggle), key: "s")
         menu.addItem(toggleItem)
+
+        let offAfterMenu = NSMenu()
+        offAfterMenu.autoenablesItems = false
+        for (index, choice) in Self.offAfterChoices.enumerated() {
+            let item = NSMenuItem()
+            configure(item, title: choice.title, action: #selector(chooseOffAfter(_:)))
+            item.tag = index
+            offAfterMenu.addItem(item)
+            if index == 0 { offAfterMenu.addItem(.separator()) }
+            offAfterChoiceItems.append(item)
+        }
+        offAfterItem.title = "Turn Off After"
+        offAfterItem.submenu = offAfterMenu
+        menu.addItem(offAfterItem)
 
         configure(accessibilityItem, title: "Allow Idle Nudge…", action: #selector(openAccessibility))
         accessibilityItem.toolTip = "LightsOn needs Accessibility permission to reset the idle timer."
@@ -95,13 +134,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refresh() {
         let active = keeper.isActive
         statusItem.button?.image = Glyph.menuBarImage(lit: active, amber: defaults.bool(forKey: Keys.amberIcon))
-        statusItem.button?.toolTip = (active ? "LightsOn: keeping your Mac awake" : "LightsOn: paused")
-            + "\nClick to turn lights \(active ? "off" : "on"), right-click for options"
         statusItem.button?.setAccessibilityLabel(active ? "LightsOn, on" : "LightsOn, off")
         statusItem.button?.setAccessibilityHelp("Click to toggle. Right-click for options.")
 
-        headerItem.title = active ? "Keeping your Mac awake" : "Paused — your Mac can sleep"
+        let until = offAt.map { " until " + $0.formatted(date: .omitted, time: .shortened) } ?? ""
+        headerItem.title = active ? "Keeping your Mac awake\(until)" : "Paused — your Mac can sleep"
+        statusItem.button?.toolTip = (active ? "LightsOn: keeping your Mac awake\(until)" : "LightsOn: paused")
+            + "\nClick to turn lights \(active ? "off" : "on"), right-click for options"
         toggleItem.title = active ? "Lights Off" : "Lights On"
+        for (item, choice) in zip(offAfterChoiceItems, Self.offAfterChoices) {
+            item.state = active && choice.seconds == offAfter ? .on : .off
+        }
 
         accessibilityItem.isHidden = Keeper.canNudge
         if !Keeper.canNudge {
@@ -139,7 +182,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggle() {
+        // A manual toggle always clears the timer: off is off, and a click on means on for good.
+        setOffTimer(0)
         if keeper.isActive { keeper.stop() } else { start() }
+        refresh()
+    }
+
+    @objc private func chooseOffAfter(_ sender: NSMenuItem) {
+        // Picking a time also turns the lights on.
+        if !keeper.isActive { start() }
+        setOffTimer(Self.offAfterChoices[sender.tag].seconds)
+        refresh()
+    }
+
+    /// Turns the lights off after `seconds`, replacing any earlier timer. Zero clears it.
+    private func setOffTimer(_ seconds: TimeInterval) {
+        offTimer?.invalidate()
+        offTimer = nil
+        offAfter = seconds
+        offAt = nil
+        guard seconds > 0 else { return }
+        offAt = Date().addingTimeInterval(seconds)
+        armOffTimer()
+    }
+
+    private func armOffTimer() {
+        guard let offAt else { return }
+        offTimer?.invalidate()
+        let timer = Timer(fire: offAt, interval: 0, repeats: false) { [weak self] _ in
+            self?.checkOffTimer()
+        }
+        timer.tolerance = 5
+        RunLoop.main.add(timer, forMode: .common)
+        offTimer = timer
+    }
+
+    @objc private func checkOffTimer() {
+        guard let offAt else { return }
+        // Not due yet (woke early): re-arm so time spent asleep doesn't delay it.
+        guard offAt <= Date() else { return armOffTimer() }
+        setOffTimer(0)
+        keeper.stop()
         refresh()
     }
 
