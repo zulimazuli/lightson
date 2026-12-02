@@ -23,11 +23,20 @@ A native, ~100 KB menu bar app that does the same thing without a terminal.
 make install    # builds build/LightsOn.app, copies it to ~/Applications, opens it
 ```
 
-The window in the menu bar shows the state: **lit** while it keeps your Mac awake, **dark** when paused. Click it for:
+The window in the menu bar shows the state: **lit** while it keeps your Mac awake, **dark** when paused.
 
-- **Start / Stop** (⌘S)
+| Action on the window icon     | What it does                                         |
+|-------------------------------|------------------------------------------------------|
+| **Click**                     | Turns the lights on or off (keep awake / pause)      |
+| **Right-click** or **Control-click** | Opens the menu with settings                  |
+
+Hover the icon for a reminder of the current state and the clicks.
+
+The menu has:
+
+- **Lights On / Lights Off** (⌘S) — same as clicking the icon
 - **Launch at Login** — open LightsOn when you log in
-- **Start When Opened** — begin keeping awake as soon as the app opens (on by default)
+- **Lights On When Opened** — turn the lights on as soon as the app opens (on by default)
 - **Amber Icon When On** — show the lit window in amber instead of white (off by default)
 - **Quit LightsOn** (⌘Q)
 

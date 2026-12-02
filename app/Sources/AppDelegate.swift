@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let defaults = UserDefaults.standard
     private var keeper: Keeper!
     private var statusItem: NSStatusItem!
+    private var menu: NSMenu!
 
     private let headerItem = NSMenuItem()
     private let toggleItem = NSMenuItem()
@@ -32,7 +33,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         interval: defaults.double(forKey: Keys.interval))
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.menu = buildMenu()
+        menu = buildMenu()
+        if let button = statusItem.button {
+            // Left click toggles; right click or Control-click opens the menu.
+            button.target = self
+            button.action = #selector(statusItemClicked)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
 
         if defaults.bool(forKey: Keys.startWhenOpened) { start() }
         refresh()
@@ -63,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         configure(launchAtLoginItem, title: "Launch at Login", action: #selector(toggleLaunchAtLogin))
         menu.addItem(launchAtLoginItem)
-        configure(startWhenOpenedItem, title: "Start When Opened", action: #selector(toggleStartWhenOpened))
+        configure(startWhenOpenedItem, title: "Lights On When Opened", action: #selector(toggleStartWhenOpened))
         menu.addItem(startWhenOpenedItem)
         configure(amberIconItem, title: "Amber Icon When On", action: #selector(toggleAmberIcon))
         menu.addItem(amberIconItem)
@@ -88,10 +95,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refresh() {
         let active = keeper.isActive
         statusItem.button?.image = Glyph.menuBarImage(lit: active, amber: defaults.bool(forKey: Keys.amberIcon))
-        statusItem.button?.toolTip = active ? "LightsOn: keeping your Mac awake" : "LightsOn: paused"
+        statusItem.button?.toolTip = (active ? "LightsOn: keeping your Mac awake" : "LightsOn: paused")
+            + "\nClick to turn lights \(active ? "off" : "on"), right-click for options"
+        statusItem.button?.setAccessibilityLabel(active ? "LightsOn, on" : "LightsOn, off")
+        statusItem.button?.setAccessibilityHelp("Click to toggle. Right-click for options.")
 
         headerItem.title = active ? "Keeping your Mac awake" : "Paused — your Mac can sleep"
-        toggleItem.title = active ? "Stop" : "Start"
+        toggleItem.title = active ? "Lights Off" : "Lights On"
 
         accessibilityItem.isHidden = Keeper.canNudge
         if !Keeper.canNudge {
@@ -113,6 +123,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             defaults.set(true, forKey: Keys.askedForAccessibility)
             Keeper.requestNudgePermission()
         }
+    }
+
+    @objc private func statusItemClicked() {
+        guard let event = NSApp.currentEvent else { return toggle() }
+        let wantsMenu = event.type == .rightMouseUp || event.modifierFlags.contains(.control)
+        if wantsMenu { showMenu() } else { toggle() }
+    }
+
+    private func showMenu() {
+        // Attach the menu only while it is shown, so a plain left click keeps toggling.
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
     }
 
     @objc private func toggle() {
