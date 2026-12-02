@@ -1,5 +1,5 @@
 #!/bin/bash
-# stayup — keep the Mac awake and active.
+# LightsOn — keep the Mac awake and active.
 #
 # Long-running jobs (builds, downloads, AI agents) keep going, and chat apps
 # that watch the idle timer keep showing you as Available instead of Away.
@@ -17,7 +17,7 @@
 #   (System Settings > Privacy & Security > Accessibility).
 # Limits: a locked screen still shows Away; a closed lid on battery still sleeps.
 #
-# Usage: ./stayup.sh        (Ctrl+C to stop; caffeinate stops with it)
+# Usage: ./lightson.sh        (Ctrl+C to stop; caffeinate stops with it)
 
 IDLE_LIMIT=${IDLE_LIMIT:-180}   # nudge only after this many idle seconds
 INTERVAL=${INTERVAL:-60}        # how often to check
@@ -35,7 +35,7 @@ nudge() {
       $.CGEventCreateMouseEvent(null, $.kCGEventMouseMoved, p, 0));' >/dev/null
 }
 
-echo "stayup running (nudge after ${IDLE_LIMIT}s idle, check every ${INTERVAL}s). Ctrl+C to stop."
+echo "LightsOn running (nudge after ${IDLE_LIMIT}s idle, check every ${INTERVAL}s). Ctrl+C to stop."
 
 while true; do
   idle_s=$(idle)

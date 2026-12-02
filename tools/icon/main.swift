@@ -1,4 +1,4 @@
-// Renders the stayup app icon into an .iconset folder (and an optional preview PNG).
+// Renders the LightsOn app icon into an .iconset folder (and an optional preview PNG).
 // Usage: make-icon <out.iconset> [preview.png]
 // Build: swiftc app/Sources/Eye.swift tools/icon/main.swift -o build/make-icon
 import AppKit

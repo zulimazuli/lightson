@@ -1,12 +1,12 @@
-# stayup menu bar app — no Xcode project, just swiftc.
-#   make          build build/stayup.app
+# LightsOn menu bar app — no Xcode project, just swiftc.
+#   make          build build/LightsOn.app
 #   make run      build and open it from build/
 #   make install  copy to ~/Applications and open it
 #   make icon     regenerate assets/icon.png (README preview)
 
-APP         := build/stayup.app
+APP         := build/LightsOn.app
 CONTENTS    := $(APP)/Contents
-BIN         := $(CONTENTS)/MacOS/stayup
+BIN         := $(CONTENTS)/MacOS/lightson
 ICNS        := $(CONTENTS)/Resources/AppIcon.icns
 PLIST       := $(CONTENTS)/Info.plist
 SOURCES     := $(wildcard app/Sources/*.swift)
@@ -44,19 +44,19 @@ icon: build/make-icon
 	build/make-icon build/AppIcon.iconset assets/icon.png
 
 run: $(APP)
-	-pkill -x stayup
+	-pkill -x lightson
 	open $(APP)
 
 install: $(APP)
-	-pkill -x stayup
+	-pkill -x lightson
 	@mkdir -p $(INSTALL_DIR)
-	rm -rf $(INSTALL_DIR)/stayup.app
+	rm -rf $(INSTALL_DIR)/LightsOn.app
 	cp -R $(APP) $(INSTALL_DIR)/
-	open $(INSTALL_DIR)/stayup.app
+	open $(INSTALL_DIR)/LightsOn.app
 
 uninstall:
-	-pkill -x stayup
-	rm -rf $(INSTALL_DIR)/stayup.app
+	-pkill -x lightson
+	rm -rf $(INSTALL_DIR)/LightsOn.app
 
 clean:
 	rm -rf build

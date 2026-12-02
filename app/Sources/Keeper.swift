@@ -3,7 +3,7 @@ import Foundation
 import IOKit
 import IOKit.pwr_mgt
 
-/// Native equivalent of stayup.sh: power assertions instead of `caffeinate`,
+/// Native equivalent of lightson.sh: power assertions instead of `caffeinate`,
 /// and a zero-pixel mouse move once the Mac has been idle for `idleLimit` seconds.
 final class Keeper {
     private(set) var isActive = false
@@ -33,7 +33,7 @@ final class Keeper {
             let result = IOPMAssertionCreateWithName(
                 type as CFString,
                 IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                "stayup is keeping the Mac awake" as CFString,
+                "LightsOn is keeping the Mac awake" as CFString,
                 &id)
             if result == kIOReturnSuccess { assertions.append(id) }
         }

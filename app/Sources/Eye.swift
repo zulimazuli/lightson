@@ -1,6 +1,6 @@
 import AppKit
 
-/// The stayup mark: an open eye (awake) and a closed, lashed eye (asleep).
+/// The LightsOn mark: an open eye (awake) and a closed, lashed eye (asleep).
 /// Paths are drawn on an 18 x 18 grid, origin bottom-left.
 enum Eye {
     static let gridSize: CGFloat = 18
@@ -61,7 +61,7 @@ enum Eye {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = open ? "stayup: awake" : "stayup: paused"
+        image.accessibilityDescription = open ? "LightsOn: awake" : "LightsOn: paused"
         return image
     }
 }

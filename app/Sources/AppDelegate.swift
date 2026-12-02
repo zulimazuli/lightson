@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(toggleItem)
 
         configure(accessibilityItem, title: "Allow Idle Nudge…", action: #selector(openAccessibility))
-        accessibilityItem.toolTip = "stayup needs Accessibility permission to reset the idle timer."
+        accessibilityItem.toolTip = "LightsOn needs Accessibility permission to reset the idle timer."
         menu.addItem(accessibilityItem)
 
         menu.addItem(.separator())
@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(startWhenOpenedItem)
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit stayup", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit LightsOn", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
         return menu
     }
@@ -83,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refresh() {
         let active = keeper.isActive
         statusItem.button?.image = Eye.menuBarImage(open: active)
-        statusItem.button?.toolTip = active ? "stayup: keeping your Mac awake" : "stayup: paused"
+        statusItem.button?.toolTip = active ? "LightsOn: keeping your Mac awake" : "LightsOn: paused"
 
         headerItem.title = active ? "Keeping your Mac awake" : "Paused — your Mac can sleep"
         toggleItem.title = active ? "Stop" : "Start"
