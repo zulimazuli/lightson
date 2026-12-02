@@ -1,0 +1,147 @@
+import AppKit
+import ServiceManagement
+
+private enum Keys {
+    static let startWhenOpened = "startWhenOpened"
+    static let idleLimit = "idleLimit"
+    static let interval = "interval"
+    static let askedForAccessibility = "askedForAccessibility"
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let defaults = UserDefaults.standard
+    private var keeper: Keeper!
+    private var statusItem: NSStatusItem!
+
+    private let headerItem = NSMenuItem()
+    private let toggleItem = NSMenuItem()
+    private let accessibilityItem = NSMenuItem()
+    private let launchAtLoginItem = NSMenuItem()
+    private let startWhenOpenedItem = NSMenuItem()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        defaults.register(defaults: [
+            Keys.startWhenOpened: true,
+            Keys.idleLimit: 180.0,
+            Keys.interval: 60.0,
+        ])
+        keeper = Keeper(idleLimit: defaults.double(forKey: Keys.idleLimit),
+                        interval: defaults.double(forKey: Keys.interval))
+
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.menu = buildMenu()
+
+        if defaults.bool(forKey: Keys.startWhenOpened) { start() }
+        refresh()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        keeper.stop()
+    }
+
+    // MARK: - Menu
+
+    private func buildMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.delegate = self
+        menu.autoenablesItems = false
+
+        headerItem.isEnabled = false
+        menu.addItem(headerItem)
+        menu.addItem(.separator())
+
+        configure(toggleItem, action: #selector(toggle), key: "s")
+        menu.addItem(toggleItem)
+
+        configure(accessibilityItem, title: "Allow Idle Nudge…", action: #selector(openAccessibility))
+        accessibilityItem.toolTip = "stayup needs Accessibility permission to reset the idle timer."
+        menu.addItem(accessibilityItem)
+
+        menu.addItem(.separator())
+        configure(launchAtLoginItem, title: "Launch at Login", action: #selector(toggleLaunchAtLogin))
+        menu.addItem(launchAtLoginItem)
+        configure(startWhenOpenedItem, title: "Start When Opened", action: #selector(toggleStartWhenOpened))
+        menu.addItem(startWhenOpenedItem)
+
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: "Quit stayup", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(quit)
+        return menu
+    }
+
+    private func configure(_ item: NSMenuItem, title: String = "", action: Selector, key: String = "") {
+        item.title = title
+        item.action = action
+        item.keyEquivalent = key
+        item.target = self
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        refresh()
+    }
+
+    private func refresh() {
+        let active = keeper.isActive
+        statusItem.button?.image = Eye.menuBarImage(open: active)
+        statusItem.button?.toolTip = active ? "stayup: keeping your Mac awake" : "stayup: paused"
+
+        headerItem.title = active ? "Keeping your Mac awake" : "Paused — your Mac can sleep"
+        toggleItem.title = active ? "Stop" : "Start"
+
+        accessibilityItem.isHidden = Keeper.canNudge
+        if !Keeper.canNudge {
+            accessibilityItem.image = NSImage(systemSymbolName: "exclamationmark.triangle",
+                                              accessibilityDescription: "Permission needed")
+        }
+
+        launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        startWhenOpenedItem.state = defaults.bool(forKey: Keys.startWhenOpened) ? .on : .off
+    }
+
+    // MARK: - Actions
+
+    private func start() {
+        keeper.start()
+        // Ask for Accessibility once; afterwards the menu item stays as a reminder.
+        if !Keeper.canNudge && !defaults.bool(forKey: Keys.askedForAccessibility) {
+            defaults.set(true, forKey: Keys.askedForAccessibility)
+            Keeper.requestNudgePermission()
+        }
+    }
+
+    @objc private func toggle() {
+        if keeper.isActive { keeper.stop() } else { start() }
+        refresh()
+    }
+
+    @objc private func openAccessibility() {
+        Keeper.requestNudgePermission()
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled {
+                try service.unregister()
+            } else {
+                try service.register()
+            }
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = "Couldn't change Launch at Login"
+            alert.runModal()
+        }
+        if service.status == .requiresApproval {
+            SMAppService.openSystemSettingsLoginItems()
+        }
+        refresh()
+    }
+
+    @objc private func toggleStartWhenOpened() {
+        defaults.set(!defaults.bool(forKey: Keys.startWhenOpened), forKey: Keys.startWhenOpened)
+        refresh()
+    }
+}
