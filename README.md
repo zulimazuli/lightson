@@ -20,7 +20,7 @@ A native, ~100 KB menu bar app that does the same thing without a terminal.
 make install    # builds build/LightsOn.app, copies it to ~/Applications, opens it
 ```
 
-The eye in the menu bar shows the state: **open** while it keeps your Mac awake, **closed** when paused. Click it for:
+The window in the menu bar shows the state: **lit** while it keeps your Mac awake, **dark** when paused. Click it for:
 
 - **Start / Stop** (⌘S)
 - **Launch at Login** — open LightsOn when you log in
@@ -31,7 +31,7 @@ On first start macOS asks for **Accessibility** permission, which the idle nudge
 
 > The app is ad-hoc signed, so every rebuild looks like a new app to macOS. After `make install`, re-enable LightsOn under Accessibility (remove the old entry if needed).
 >
-> Crowded menu bar? macOS may tuck the eye behind the overflow chevron.
+> Crowded menu bar? macOS may tuck the window icon behind the overflow chevron.
 
 Other targets: `make run` (open from `build/`), `make uninstall`, `make clean`. Idle limit and check interval can be changed with `defaults write com.zulimazuli.lightson idleLimit -float 120` (and `interval`).
 

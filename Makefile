@@ -29,7 +29,7 @@ $(PLIST): app/Info.plist
 	@mkdir -p $(dir $@)
 	cp $< $@
 
-build/make-icon: app/Sources/Eye.swift tools/icon/main.swift
+build/make-icon: app/Sources/Glyph.swift tools/icon/main.swift
 	@mkdir -p build
 	$(SWIFTC) $^ -o $@
 

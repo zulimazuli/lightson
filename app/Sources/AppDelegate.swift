@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func refresh() {
         let active = keeper.isActive
-        statusItem.button?.image = Eye.menuBarImage(open: active)
+        statusItem.button?.image = Glyph.menuBarImage(lit: active)
         statusItem.button?.toolTip = active ? "LightsOn: keeping your Mac awake" : "LightsOn: paused"
 
         headerItem.title = active ? "Keeping your Mac awake" : "Paused — your Mac can sleep"

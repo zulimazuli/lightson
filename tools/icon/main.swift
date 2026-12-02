@@ -1,7 +1,17 @@
 // Renders the LightsOn app icon into an .iconset folder (and an optional preview PNG).
 // Usage: make-icon <out.iconset> [preview.png]
-// Build: swiftc app/Sources/Eye.swift tools/icon/main.swift -o build/make-icon
+// Build: swiftc app/Sources/Glyph.swift tools/icon/main.swift -o build/make-icon
+//
+// Design: a warm, lit four-pane window glowing in a night sky, with a crescent moon
+// and a few stars. The window is the same shape as the menu bar glyph.
 import AppKit
+
+func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
+    NSColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255,
+            green: CGFloat((hex >> 8) & 0xff) / 255,
+            blue: CGFloat(hex & 0xff) / 255,
+            alpha: alpha)
+}
 
 func renderIcon(pixels: Int) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(
@@ -19,43 +29,56 @@ func renderIcon(pixels: Int) -> NSBitmapImageRep {
     let inset = s * 100 / 1024
     let tile = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
     let shape = NSBezierPath(roundedRect: tile, xRadius: tile.width * 0.225, yRadius: tile.width * 0.225)
+    shape.addClip()
 
-    // Night sky: violet at the top fading to deep indigo.
-    let sky = NSGradient(colors: [
-        NSColor(srgbRed: 0.12, green: 0.11, blue: 0.29, alpha: 1), // #1E1B4B
-        NSColor(srgbRed: 0.43, green: 0.34, blue: 0.81, alpha: 1), // #6E56CF
-    ])!
-    sky.draw(in: shape, angle: 90)
+    // Night sky.
+    let night = NSGradient(colors: [color(0x0B1026), color(0x24306B)])!
+    night.draw(in: tile, angle: 90)
 
-    // A few stars, top right.
-    NSColor(white: 1, alpha: 0.85).setFill()
-    for (x, y, r) in [(0.72, 0.80, 0.012), (0.80, 0.70, 0.008), (0.64, 0.86, 0.007)] as [(CGFloat, CGFloat, CGFloat)] {
-        NSBezierPath(ovalIn: NSRect(x: s * x - s * r, y: s * y - s * r, width: 2 * s * r, height: 2 * s * r)).fill()
+    // Crescent moon, top left: a disc with an offset bite punched out. The layer keeps
+    // the punch-out from touching the sky underneath.
+    let moonRect = NSRect(x: tile.minX + tile.width * 0.14, y: tile.minY + tile.height * 0.72,
+                          width: tile.width * 0.13, height: tile.width * 0.13)
+    let context = NSGraphicsContext.current!
+    context.cgContext.beginTransparencyLayer(auxiliaryInfo: nil)
+    color(0xE2E8F0).setFill()
+    NSBezierPath(ovalIn: moonRect).fill()
+    context.compositingOperation = .destinationOut
+    NSBezierPath(ovalIn: moonRect.offsetBy(dx: moonRect.width * 0.35, dy: moonRect.width * 0.18)).fill()
+    context.compositingOperation = .sourceOver
+    context.cgContext.endTransparencyLayer()
+
+    // Stars, top right. Skipped at tiny sizes where they turn to noise.
+    if pixels >= 64 {
+        color(0xFFFFFF, 0.8).setFill()
+        for (x, y, r) in [(0.78, 0.82, 0.010), (0.86, 0.68, 0.007), (0.66, 0.88, 0.006)] as [(CGFloat, CGFloat, CGFloat)] {
+            let d = tile.width * r * 2
+            NSBezierPath(ovalIn: NSRect(x: tile.minX + tile.width * x, y: tile.minY + tile.height * y,
+                                        width: d, height: d)).fill()
+        }
     }
 
-    // The open eye, scaled from the 18-pt grid to ~62% of the tile, nudged down.
-    let scale = tile.width * 0.62 / 14 // eye is 14 units wide
-    let transform = AffineTransform(translationByX: -9, byY: -9)
-    var place = AffineTransform(scaleByX: scale, byY: scale)
-    place.append(AffineTransform(translationByX: s / 2, byY: s * 0.46))
+    // Warm glow behind the window.
+    let center = NSPoint(x: tile.midX, y: tile.minY + tile.height * 0.44)
+    NSGradient(colors: [color(0xFCD34D, 0.6), color(0xF59E0B, 0.18), color(0xF59E0B, 0)],
+               atLocations: [0, 0.45, 1], colorSpace: .sRGB)!
+        .draw(fromCenter: center, radius: 0, toCenter: center, radius: tile.width * 0.42, options: [])
 
-    let outline = Eye.openOutline()
-    outline.transform(using: transform)
-    outline.transform(using: place)
-    NSColor.white.setFill()
-    outline.fill()
+    // The lit window: the 18-pt glyph scaled to 56% of the tile.
+    let place = NSAffineTransform()
+    place.translateX(by: center.x, yBy: center.y)
+    place.scale(by: tile.width * 0.56 / Glyph.gridSize)
+    place.translateX(by: -Glyph.gridSize / 2, yBy: -Glyph.gridSize / 2)
+    place.concat()
 
-    let pupil = Eye.pupil()
-    pupil.transform(using: transform)
-    pupil.transform(using: place)
-    NSColor(srgbRed: 0.98, green: 0.75, blue: 0.14, alpha: 1).setFill() // #FBBF24 amber
-    pupil.fill()
-
-    let core = NSBezierPath(ovalIn: NSRect(x: 9 - 1.1, y: 9 - 1.1, width: 2.2, height: 2.2))
-    core.transform(using: transform)
-    core.transform(using: place)
-    NSColor(srgbRed: 0.12, green: 0.11, blue: 0.29, alpha: 1).setFill()
-    core.fill()
+    let frame = Glyph.frame()
+    NSGradient(colors: [color(0xF59E0B), color(0xFDE68A)])!.draw(in: frame, angle: 90)
+    color(0x1B2350).setStroke()
+    let mullions = Glyph.mullions()
+    mullions.lineWidth = 1.2
+    mullions.stroke()
+    frame.lineWidth = 1.2
+    frame.stroke()
 
     return rep
 }
