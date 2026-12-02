@@ -70,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         configure(launchAtLoginItem, title: "Launch at Login", action: #selector(toggleLaunchAtLogin))
         menu.addItem(launchAtLoginItem)
-        configure(startWhenOpenedItem, title: "Start When Opened", action: #selector(toggleStartWhenOpened))
+        configure(startWhenOpenedItem, title: "Lights On When Opened", action: #selector(toggleStartWhenOpened))
         menu.addItem(startWhenOpenedItem)
         configure(amberIconItem, title: "Amber Icon When On", action: #selector(toggleAmberIcon))
         menu.addItem(amberIconItem)

@@ -36,7 +36,7 @@ The menu has:
 
 - **Lights On / Lights Off** (⌘S) — same as clicking the icon
 - **Launch at Login** — open LightsOn when you log in
-- **Start When Opened** — begin keeping awake as soon as the app opens (on by default)
+- **Lights On When Opened** — turn the lights on as soon as the app opens (on by default)
 - **Amber Icon When On** — show the lit window in amber instead of white (off by default)
 - **Quit LightsOn** (⌘Q)
 
