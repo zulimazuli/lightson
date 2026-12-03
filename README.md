@@ -5,107 +5,83 @@
 [![CI](https://github.com/zulimazuli/lightson/actions/workflows/ci.yml/badge.svg)](https://github.com/zulimazuli/lightson/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Keep your Mac awake — and looking busy.**
+LightsOn is a macOS menu bar app that keeps your Mac awake and keeps you showing as active in Slack, Teams and similar apps. Click the window icon in the menu bar to turn the lights on, click it again to turn them off.
 
-`LightsOn` is a tiny, dependency-free macOS menu bar app (plus a shell script). It keeps the system awake for long-running jobs (builds, downloads, AI agents) and stops chat apps from flipping you to *Away* while you step away.
+It is a small native app: a few hundred lines of Swift on AppKit and IOKit, no dependencies, no background helpers, and a binary of about 115 KB. It sits idle until your Mac does, so it costs next to nothing to leave running.
 
-- ☕ **Awake** — runs `caffeinate` for as long as the script lives.
-- 🖱️ **Active** — after a few idle minutes, posts an invisible zero-pixel mouse move that resets the macOS idle timer.
-- 🤫 **Unobtrusive** — no focus stealing, no keystrokes, and it does nothing while you're actually using the Mac.
+## How it works
 
-> Plain `caffeinate` (or apps built on it) keeps the Mac awake, but the idle timer keeps ticking. `LightsOn` resets it.
+While the lights are on, LightsOn holds the same power assertions as `caffeinate -di`, so neither the display nor the system goes to sleep. The assertions belong to the app, so macOS releases them as soon as it quits or crashes.
 
-## Menu bar app
+Keeping the Mac awake isn't enough to stay *Active*, though. Chat apps look at the system idle timer, and that keeps counting even under `caffeinate`. So once a minute LightsOn checks the timer, and after three idle minutes it moves the mouse by zero pixels. The cursor doesn't move, but the idle timer resets.
 
-A native, ~100 KB menu bar app that does the same thing without a terminal.
+It sends no keystrokes, never takes focus, and does nothing while you're using the Mac.
 
-```bash
-make install    # builds build/LightsOn.app, copies it to ~/Applications, opens it
-```
+## Using it
 
-The window in the menu bar shows the state: **lit** while it keeps your Mac awake, **dark** when paused.
+The window in the menu bar is lit while LightsOn keeps your Mac awake and dark when it's paused.
 
-| Action on the window icon     | What it does                                         |
-|-------------------------------|------------------------------------------------------|
-| **Click**                     | Turns the lights on or off (keep awake / pause)      |
-| **Right-click** or **Control-click** | Opens the menu with settings                  |
-
-Hover the icon for a reminder of the current state and the clicks.
+| On the window icon                   | What happens                       |
+|--------------------------------------|------------------------------------|
+| Click                                | Turn the lights on or off          |
+| Right-click or Control-click         | Open the menu                      |
 
 The menu has:
 
-- **Lights On / Lights Off** (⌘S) — same as clicking the icon
-- **Launch at Login** — open LightsOn when you log in
-- **Lights On When Opened** — turn the lights on as soon as the app opens (on by default)
-- **Amber Icon When On** — show the lit window in amber instead of white (off by default)
+- **Lights On / Lights Off** (⌘S), same as clicking the icon
+- **Launch at Login**
+- **Lights On When Opened**, on by default
+- **Amber Icon When On**, to show the lit window in amber instead of white
 - **Quit LightsOn** (⌘Q)
 
-On first start macOS asks for **Accessibility** permission, which the idle nudge needs. Until it's granted, the menu shows **Allow Idle Nudge…** and the app only keeps the Mac awake.
+The zero-pixel mouse move needs Accessibility permission, and macOS asks for it on first start. Until you grant it, the menu shows **Allow Idle Nudge…** and LightsOn only keeps the Mac awake.
 
-> The app is ad-hoc signed, so every rebuild looks like a new app to macOS. After `make install`, re-enable LightsOn under Accessibility (remove the old entry if needed).
->
-> Crowded menu bar? macOS may tuck the window icon behind the overflow chevron.
-
-Other targets: `make run` (open from `build/`), `make uninstall`, `make clean`. Idle limit and check interval can be changed with `defaults write com.zulimazuli.lightson idleLimit -float 120` (and `interval`).
-
-## Script
+The idle limit (180 s) and check interval (60 s) can be changed from the terminal:
 
 ```bash
-git clone https://github.com/zulimazuli/lightson.git
-cd lightson
+defaults write com.zulimazuli.lightson idleLimit -float 120
+defaults write com.zulimazuli.lightson interval -float 30
+```
+
+Keep the idle limit plus the interval under your chat app's Away threshold, which is usually 5 minutes.
+
+## Running it on your Mac
+
+LightsOn is built for **Apple silicon only** (M1 and later). Intel Macs are not supported.
+
+You need macOS 13 or later and the Xcode Command Line Tools (`xcode-select --install`). There's no Xcode project; the Makefile calls `swiftc` directly.
+
+```bash
+git clone https://github.com/zulimazuli/lightson.git && cd lightson && make install
+```
+
+This builds `LightsOn.app` from source, copies it to `~/Applications` and opens it. Because the app is built on your own Mac, macOS doesn't quarantine it and Gatekeeper doesn't block it, so no Developer ID signing is needed.
+
+The app is ad-hoc signed, so macOS treats every rebuild as a new app. After reinstalling, turn LightsOn on again under **System Settings → Privacy & Security → Accessibility**, removing the old entry if it's still there.
+
+Other targets: `make run` opens the app from `build/`, `make uninstall` removes it, `make clean` deletes the build.
+
+If your menu bar is crowded, macOS may hide the icon behind the overflow chevron.
+
+## The script
+
+[`lightson.sh`](lightson.sh) does the same thing from a terminal, with `caffeinate` and the same zero-pixel nudge. Grant Accessibility to your terminal app, then:
+
+```bash
 ./lightson.sh
 ```
 
-Press **Ctrl+C** to stop. `caffeinate` exits with it.
-
-### First run: grant Accessibility
-
-Posting the mouse nudge needs Accessibility permission for the app you run it from (Terminal, iTerm, Ghostty, …):
-
-**System Settings → Privacy & Security → Accessibility** → enable your terminal.
-
-### Tuning
-
-| Variable     | Default | Meaning                                   |
-|--------------|---------|-------------------------------------------|
-| `IDLE_LIMIT` | `180`   | Seconds of inactivity before a nudge      |
-| `INTERVAL`   | `60`    | How often the idle timer is checked (s)   |
-
-```bash
-IDLE_LIMIT=120 INTERVAL=30 ./lightson.sh
-```
-
-Worst-case idle time is `IDLE_LIMIT + INTERVAL` (240 s by default) — keep it under your apps' Away threshold, typically 5 minutes.
-
-### Run it in the background
-
-```bash
-nohup ./lightson.sh >/dev/null 2>&1 &
-```
-
-```bash
-pkill -f lightson.sh
-```
-
-### Put it on your PATH
-
-```bash
-ln -s "$PWD/lightson.sh" ~/.local/bin/lightson
-```
+Ctrl+C stops it, and `caffeinate` stops with it. Tune it with `IDLE_LIMIT` and `INTERVAL`, for example `IDLE_LIMIT=120 INTERVAL=30 ./lightson.sh`.
 
 ## Limits
 
-- A **locked screen** still shows you as Away.
-- A **closed lid on battery** still sleeps.
-- The nudge counts as real activity, so idle-based auto-lock won't trigger. Respect your organisation's screen-lock policy.
-
-## Requirements
-
-macOS 13 or later. The menu bar app builds for Apple silicon and needs the Xcode Command Line Tools (`xcode-select --install`).
+- A locked screen still shows you as Away.
+- A closed lid on battery still sleeps.
+- The nudge counts as real activity, so idle-based auto-lock won't kick in. Follow your organisation's screen-lock policy.
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately as described in [SECURITY.md](SECURITY.md).
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
