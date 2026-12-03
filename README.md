@@ -29,6 +29,7 @@ The window in the menu bar is lit while LightsOn keeps your Mac awake and dark w
 The menu has:
 
 - **Lights On / Lights Off** (⌘S), same as clicking the icon
+- **Turn Off After**, to turn the lights off after 5 minutes to 5 hours. Picking a time also turns the lights on, and the menu shows when they will go off. **Never** clears the timer, and so does turning the lights off or on yourself.
 - **Launch at Login**
 - **Lights On When Opened**, on by default
 - **Amber Icon When On**, to show the lit window in amber instead of white
