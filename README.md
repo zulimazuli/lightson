@@ -58,7 +58,7 @@ git clone https://github.com/zulimazuli/lightson.git && cd lightson && make inst
 
 This builds `LightsOn.app` from source, copies it to `~/Applications` and opens it. Because the app is built on your own Mac, macOS doesn't quarantine it and Gatekeeper doesn't block it, so no Developer ID signing is needed.
 
-The app is ad-hoc signed, so macOS treats every rebuild as a new app. After reinstalling, turn LightsOn on again under **System Settings → Privacy & Security → Accessibility**, removing the old entry if it's still there.
+If you have an Apple Development certificate (sign in with your Apple ID under Xcode → Settings → Accounts), the Makefile signs with it and macOS keeps the Accessibility permission across rebuilds. Otherwise the app is ad-hoc signed, and macOS treats every rebuild as a new app. The old entry can stay switched on in **System Settings → Privacy & Security → Accessibility** while the nudge is silently dropped, so after reinstalling, remove LightsOn there and add it again.
 
 Other targets: `make run` opens the app from `build/`, `make uninstall` removes it, `make clean` deletes the build.
 

@@ -13,12 +13,19 @@ SOURCES     := $(wildcard app/Sources/*.swift)
 SWIFTC      := xcrun swiftc -swift-version 5 -O -target arm64-apple-macos13.0
 INSTALL_DIR := $(HOME)/Applications
 
+# Sign with a real identity when one exists: macOS then keeps the Accessibility
+# grant across rebuilds. Ad-hoc ("-") gives every build a new identity, so the
+# grant is lost. Override with `make SIGN_ID="Apple Development: …"`.
+SIGN_ID     ?= $(shell security find-identity -v -p codesigning 2>/dev/null \
+                 | awk -F'"' '/Apple Development|Developer ID Application/ {print $$2; exit}')
+SIGN_ID     := $(or $(SIGN_ID),-)
+
 .PHONY: all run install uninstall icon clean
 
 all: $(APP)
 
 $(APP): $(BIN) $(ICNS) $(PLIST)
-	codesign --force --sign - $(APP)
+	codesign --force --sign "$(SIGN_ID)" $(APP)
 	@touch $(APP)
 
 $(BIN): $(SOURCES)
