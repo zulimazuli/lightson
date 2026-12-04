@@ -13,7 +13,7 @@ It is a small native app: a few hundred lines of Swift on AppKit and IOKit, no d
 
 While the lights are on, LightsOn holds the same power assertions as `caffeinate -di`, so neither the display nor the system goes to sleep. The assertions belong to the app, so macOS releases them as soon as it quits or crashes.
 
-Keeping the Mac awake isn't enough to stay *Active*, though. Chat apps look at the system idle timer, and that keeps counting even under `caffeinate`. So once a minute LightsOn checks the timer, and after three idle minutes it moves the mouse by zero pixels. The cursor doesn't move, but the idle timer resets.
+Keeping the Mac awake isn't enough to stay *Active*, though. Chat apps look at the system idle timer, and that keeps counting even under `caffeinate`. So once a minute LightsOn checks the timer, and after three idle minutes it moves the cursor one pixel and straight back. You won't see it, but the idle timer resets.
 
 It sends no keystrokes, never takes focus, and does nothing while you're using the Mac.
 
@@ -35,7 +35,7 @@ The menu has:
 - **Amber Icon When On**, to show the lit window in amber instead of white
 - **Quit LightsOn** (⌘Q)
 
-The zero-pixel mouse move needs Accessibility permission, and macOS asks for it on first start. Until you grant it, the menu shows **Allow Idle Nudge…** and LightsOn only keeps the Mac awake.
+The one-pixel mouse move needs Accessibility permission, and macOS asks for it on first start. Until you grant it, the menu shows **Allow Idle Nudge…** and LightsOn only keeps the Mac awake.
 
 The idle limit (180 s) and check interval (60 s) can be changed from the terminal:
 
@@ -58,7 +58,7 @@ git clone https://github.com/zulimazuli/lightson.git && cd lightson && make inst
 
 This builds `LightsOn.app` from source, copies it to `~/Applications` and opens it. Because the app is built on your own Mac, macOS doesn't quarantine it and Gatekeeper doesn't block it, so no Developer ID signing is needed.
 
-The app is ad-hoc signed, so macOS treats every rebuild as a new app. After reinstalling, turn LightsOn on again under **System Settings → Privacy & Security → Accessibility**, removing the old entry if it's still there.
+If you have an Apple Development certificate (sign in with your Apple ID under Xcode → Settings → Accounts), the Makefile signs with it and macOS keeps the Accessibility permission across rebuilds. Otherwise the app is ad-hoc signed, and macOS treats every rebuild as a new app. The old entry can stay switched on in **System Settings → Privacy & Security → Accessibility** while the nudge is silently dropped, so after reinstalling, remove LightsOn there and add it again.
 
 Other targets: `make run` opens the app from `build/`, `make uninstall` removes it, `make clean` deletes the build.
 
@@ -66,7 +66,7 @@ If your menu bar is crowded, macOS may hide the icon behind the overflow chevron
 
 ## The script
 
-[`lightson.sh`](lightson.sh) does the same thing from a terminal, with `caffeinate` and the same zero-pixel nudge. Grant Accessibility to your terminal app, then:
+[`lightson.sh`](lightson.sh) does the same thing from a terminal, with `caffeinate` and the same one-pixel nudge. Grant Accessibility to your terminal app, then:
 
 ```bash
 ./lightson.sh

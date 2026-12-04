@@ -4,7 +4,7 @@ import IOKit
 import IOKit.pwr_mgt
 
 /// Native equivalent of lightson.sh: power assertions instead of `caffeinate`,
-/// and a zero-pixel mouse move once the Mac has been idle for `idleLimit` seconds.
+/// and a 1-pixel mouse move (there and back) once the Mac has been idle for `idleLimit` seconds.
 final class Keeper {
     private(set) var isActive = false
     private(set) var lastNudge: Date?
@@ -61,28 +61,26 @@ final class Keeper {
         lastNudge = Date()
     }
 
-    /// Seconds since the last user input, from the IOHIDSystem idle timer.
+    /// Seconds since the last user input, as apps see it (Teams, Slack and other
+    /// Electron apps read this counter). `HIDIdleTime` is not enough: a synthetic
+    /// event can reset it while this counter keeps running.
     static func idleSeconds() -> TimeInterval {
-        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOHIDSystem"))
-        guard service != 0 else { return 0 }
-        defer { IOObjectRelease(service) }
-
-        guard let value = IORegistryEntryCreateCFProperty(
-            service, "HIDIdleTime" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue(),
-            let nanoseconds = (value as? NSNumber)?.uint64Value
-        else { return 0 }
-        return TimeInterval(nanoseconds) / 1_000_000_000
+        CGEventSource.secondsSinceLastEventType(
+            .combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
     }
 
-    /// Posts a mouse move to the current cursor position. Invisible, but it resets
-    /// the idle timer. Needs Accessibility permission, otherwise macOS drops it.
+    /// Moves the cursor 1 pixel and straight back. Too small and quick to notice,
+    /// but it is real movement from a HID-state source, so it resets the idle
+    /// counters apps read. Needs Accessibility permission, otherwise macOS drops it.
     static func nudge() {
-        guard let position = CGEvent(source: nil)?.location,
-              let event = CGEvent(
-                mouseEventSource: nil, mouseType: .mouseMoved,
-                mouseCursorPosition: position, mouseButton: .left)
-        else { return }
-        event.post(tap: .cghidEventTap)
+        guard let source = CGEventSource(stateID: .hidSystemState),
+              let origin = CGEvent(source: nil)?.location else { return }
+        let shifted = CGPoint(x: origin.x + 1, y: origin.y)
+        for point in [shifted, origin] {
+            CGEvent(mouseEventSource: source, mouseType: .mouseMoved,
+                    mouseCursorPosition: point, mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+        }
     }
 
     /// Whether macOS lets this app post input events (listed under Accessibility).
